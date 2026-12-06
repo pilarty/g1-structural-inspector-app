@@ -58,18 +58,60 @@ async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise
   return res.json();
 }
 
-export const obtenerPrecios = () => pedir<Precios>('alquileres/precios');
-export const listarAlquileres = () => pedir<Alquiler[]>('alquileres');
+/** Demo del alquiler sin la nube: precios, calendario y pago simulados, guardados en esta computadora. No cobra nada. */
+export const ALQUILER_SIMULADO = true;
+const PRECIO_SEMANAL_USD = 3000;
+const PRECIO_MENSUAL_USD = 9000;
+const TIPO_CAMBIO_SIMULADO = 1000;
+const CLAVE_SIMULADOS = 'g1_alquileres_simulados';
+
+function simulados(): Alquiler[] {
+  try { return JSON.parse(localStorage.getItem(CLAVE_SIMULADOS) ?? '[]'); } catch { return []; }
+}
+function guardarSimulados(lista: Alquiler[]) { localStorage.setItem(CLAVE_SIMULADOS, JSON.stringify(lista)); }
+function diasDesdeHoy(n: number) { const d = new Date(); d.setDate(d.getDate() + n); return aIso(d); }
+const espera = <T,>(v: T) => new Promise<T>(r => setTimeout(() => r(v), 400));
+
+function ocupacionSimulada(): Tramo[] {
+  const otros = [{ desde: diasDesdeHoy(9), hasta: diasDesdeHoy(15) }, { desde: diasDesdeHoy(32), hasta: diasDesdeHoy(45) }];
+  return [...otros, ...simulados().filter(a => a.estado === 'pagado').map(a => ({ desde: a.fecha_inicio, hasta: a.fecha_fin }))];
+}
+
+/** Lo que haría Mercado Pago al terminar el pago (solo en la demo) */
+export function pagarSimulado(id: number) {
+  guardarSimulados(simulados().map(a => a.id === id ? { ...a, estado: 'pagado' as const, pagado_en: new Date().toISOString() } : a));
+}
+
+export const obtenerPrecios = () => ALQUILER_SIMULADO
+  ? espera<Precios>({ semanal_usd: PRECIO_SEMANAL_USD, mensual_usd: PRECIO_MENSUAL_USD, tipo_cambio_ars: TIPO_CAMBIO_SIMULADO, modo_prueba: true, robots: 1 })
+  : pedir<Precios>('alquileres/precios');
+export const listarAlquileres = () => ALQUILER_SIMULADO
+  ? espera([...simulados()].reverse())
+  : pedir<Alquiler[]>('alquileres');
 
 /** Días en que no queda ningún robot libre. Sin datos de quién lo alquiló. */
 export interface Tramo { desde: string; hasta: string }
-export const obtenerOcupacion = () => pedir<Tramo[]>('alquileres/ocupacion');
+export const obtenerOcupacion = () => ALQUILER_SIMULADO ? espera(ocupacionSimulada()) : pedir<Tramo[]>('alquileres/ocupacion');
 export const pisaOcupado = (inicio: string, fin: string, ocupado: Tramo[]) =>
   ocupado.some(t => inicio <= t.hasta && fin >= t.desde);
-export const crearAlquiler = (modalidad: Modalidad, cantidad: number, fechaInicio: string) =>
-  pedir<Alquiler>('alquileres', 'POST', { modalidad, cantidad, fecha_inicio: fechaInicio });
+export const crearAlquiler = (modalidad: Modalidad, cantidad: number, fechaInicio: string) => {
+  if (!ALQUILER_SIMULADO) return pedir<Alquiler>('alquileres', 'POST', { modalidad, cantidad, fecha_inicio: fechaInicio });
+  const fin = fechaFin(modalidad, fechaInicio, cantidad);
+  if (pisaOcupado(fechaInicio, fin, ocupacionSimulada())) return Promise.reject(new ErrorNube(409, 'ocupado'));
+  const lista = simulados();
+  const usd = (modalidad === 'semanal' ? PRECIO_SEMANAL_USD : PRECIO_MENSUAL_USD) * cantidad;
+  const nuevo: Alquiler = {
+    id: lista.reduce((m, a) => Math.max(m, a.id), 0) + 1, modalidad, cantidad, fecha_inicio: fechaInicio, fecha_fin: fin,
+    monto_usd: usd, tipo_cambio: TIPO_CAMBIO_SIMULADO, monto_ars: usd * TIPO_CAMBIO_SIMULADO, estado: 'pendiente',
+    creado: new Date().toISOString(), pagado_en: null, url_pago: null,
+  };
+  guardarSimulados([...lista, nuevo]);
+  return espera(nuevo);
+};
 /** Le pide al servidor que le pregunte a Mercado Pago si ya se pagó (el servidor decide, no la pantalla) */
-export const verificarAlquiler = (id: number) => pedir<Alquiler>(`alquileres/${id}/verificar`, 'POST');
+export const verificarAlquiler = (id: number) => ALQUILER_SIMULADO
+  ? espera(simulados().find(a => a.id === id) as Alquiler)
+  : pedir<Alquiler>(`alquileres/${id}/verificar`, 'POST');
 
 /** Mensaje para mostrar cuando algo sale mal */
 export function textoError(e: unknown): string {
@@ -99,6 +141,13 @@ export function useLicencia() {
   const recargar = useCallback(() => setVersion(v => v + 1), []);
   useEffect(() => {
     let vivo = true;
+    if (ALQUILER_SIMULADO) {
+      const hoy = aIso(new Date());
+      const vigente = simulados().find(a => a.estado === 'pagado' && a.fecha_inicio <= hoy && a.fecha_fin >= hoy);
+      const l: Licencia = { obligatoria: false, activa: !!vigente, desde: vigente?.fecha_inicio ?? null, hasta: vigente?.fecha_fin ?? null };
+      setLicencia(l); publicar(l);
+      return;
+    }
     pedir<Licencia>('licencia')
       .then(l => { if (vivo) { setLicencia(l); publicar(l); } })
       .catch(() => { if (vivo) { setLicencia(null); publicar(null); } });

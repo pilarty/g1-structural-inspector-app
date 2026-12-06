@@ -4,8 +4,8 @@ import ActivityBar, { NavTab } from './ActivityBar';
 import { TopNav, PrimaryButton } from './components';
 import CalendarioOcupacion from './components/CalendarioOcupacion';
 import {
-  abrirPago, aIso, crearAlquiler, dolares, fechaCorta, fechaFin, listarAlquileres, obtenerOcupacion, obtenerPrecios, pesos,
-  pisaOcupado, precioUsd, textoError, verificarAlquiler, type Alquiler, type Licencia, type Modalidad, type Precios, type Tramo,
+  ALQUILER_SIMULADO, abrirPago, aIso, crearAlquiler, dolares, fechaCorta, fechaFin, listarAlquileres, obtenerOcupacion, obtenerPrecios, pesos,
+  pagarSimulado, pisaOcupado, precioUsd, textoError, verificarAlquiler, type Alquiler, type Licencia, type Modalidad, type Precios, type Tramo,
 } from './alquiler';
 
 interface ServicioProps {
@@ -41,6 +41,7 @@ export default function Servicio({ activeTab, onTabChange, licencia, onPagado, m
   const [error, setError] = useState<string | null>(null);
   const [esperando, setEsperando] = useState<number | null>(null);
   const [confirmado, setConfirmado] = useState(false);
+  const [pagoSimulado, setPagoSimulado] = useState<Alquiler | null>(null);
   const temporizador = useRef<number | null>(null);
 
   const cargar = useCallback(async () => {
@@ -77,6 +78,7 @@ export default function Servicio({ activeTab, onTabChange, licencia, onPagado, m
     setProcesando(true); setError(null); setConfirmado(false);
     try {
       const a = await crearAlquiler(modalidad, cantidad, inicio);
+      if (ALQUILER_SIMULADO) { setPagoSimulado(a); await cargar(); return; }
       if (!a.url_pago) throw new Error('sin url');
       abrirPago(a.url_pago);
       setEsperando(a.id);
@@ -86,6 +88,13 @@ export default function Servicio({ activeTab, onTabChange, licencia, onPagado, m
     } finally {
       setProcesando(false);
     }
+  };
+
+  const confirmarPagoSimulado = async () => {
+    if (!pagoSimulado) return;
+    pagarSimulado(pagoSimulado.id);
+    setPagoSimulado(null); setConfirmado(true);
+    await cargar(); onPagado();
   };
 
   const usd = precios ? precioUsd(modalidad, cantidad, precios) : 0;
@@ -226,8 +235,10 @@ export default function Servicio({ activeTab, onTabChange, licencia, onPagado, m
                       </div>
                       <div className="flex items-center gap-2">
                         {a.estado === 'pendiente' && (
-                          <button type="button" onClick={() => setEsperando(a.id)} disabled={esperando !== null}
-                            className="text-[13px] text-[#377DC0] hover:underline disabled:opacity-50">Ya pagué, verificar</button>
+                          <button type="button" onClick={() => (ALQUILER_SIMULADO ? setPagoSimulado(a) : setEsperando(a.id))} disabled={esperando !== null}
+                            className="text-[13px] text-[#377DC0] hover:underline disabled:opacity-50">
+                            {ALQUILER_SIMULADO ? 'Pagar' : 'Ya pagué, verificar'}
+                          </button>
                         )}
                         <span className={`px-2 py-0.5 rounded text-[12px] font-medium ${ETIQUETA_ESTADO[a.estado].clase}`}>
                           {ETIQUETA_ESTADO[a.estado].texto}
@@ -246,6 +257,32 @@ export default function Servicio({ activeTab, onTabChange, licencia, onPagado, m
           </div>
         </div>
       </div>
+      {pagoSimulado && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-label="Pago con Mercado Pago">
+          <div className="w-full max-w-[420px] rounded-lg bg-white shadow-xl overflow-hidden">
+            <div className="bg-[#009EE3] px-5 py-4 text-white">
+              <div className="text-[18px] font-semibold">Mercado Pago</div>
+              <div className="text-[12px] opacity-90">Pago simulado: no se cobra dinero real</div>
+            </div>
+            <div className="px-5 py-5 text-[14px] text-[#374151]">
+              <div className="text-[13px] text-[#616161]">Alquiler del robot Unitree G1 con la aplicación Pro</div>
+              <div className="mt-1">
+                {pagoSimulado.cantidad} {pagoSimulado.modalidad === 'semanal' ? (pagoSimulado.cantidad === 1 ? 'semana' : 'semanas') : (pagoSimulado.cantidad === 1 ? 'mes' : 'meses')}
+                {' '}· del {fechaCorta(pagoSimulado.fecha_inicio)} al {fechaCorta(pagoSimulado.fecha_fin)}
+              </div>
+              <div className="mt-4 text-[13px] text-[#616161]">Total a pagar</div>
+              <div className="text-[28px] font-semibold text-[#0F1A24]">{pesos(pagoSimulado.monto_ars)}</div>
+              <div className="text-[13px] text-[#616161]">{dolares(pagoSimulado.monto_usd)}</div>
+              <div className="mt-5 flex justify-end gap-2">
+                <button type="button" onClick={() => setPagoSimulado(null)}
+                  className="h-10 px-4 rounded-md border border-[#D4D4D4] text-[14px] hover:bg-[#F3F4F6]">Cancelar</button>
+                <button type="button" onClick={() => void confirmarPagoSimulado()}
+                  className="h-10 px-5 rounded-md bg-[#009EE3] text-white text-[14px] font-medium hover:bg-[#0089C7]">Pagar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

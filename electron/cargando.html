@@ -26,9 +26,8 @@
 </head>
 <body>
 <main>
-  <svg width="48" height="48" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#377DC0"/><path d="M9 13V9h4M23 13V9h-4M9 19v4h4M23 19v4h-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="2.4" fill="#fff"/></svg>
-  <h1 id="titulo">Iniciando el motor de detección…</h1>
-  <p id="texto">Se está cargando la inteligencia artificial. La primera vez puede tardar hasta un minuto.</p>
+  <h1 id="titulo">Cargando aplicación…</h1>
+  <p id="texto" hidden></p>
   <div class="giro" id="giro" role="status" aria-label="Cargando"></div>
   <div id="acciones" hidden>
     <button class="principal" id="reintentar" type="button">Reintentar</button>
@@ -38,9 +37,10 @@
 <script>
   var p = new URLSearchParams(location.search);
   if (p.get('estado') === 'error') {
-    document.getElementById('titulo').textContent = 'No se pudo iniciar el motor de detección';
+    document.getElementById('titulo').textContent = 'No se pudo iniciar la aplicación';
     document.getElementById('texto').textContent = (p.get('detalle') || 'Ocurrió un error inesperado.') +
       ' Si el problema sigue, cierra otras aplicaciones que usen mucha memoria y vuelve a intentarlo.';
+    document.getElementById('texto').hidden = false;
     document.getElementById('giro').hidden = true;
     document.getElementById('acciones').hidden = false;
   }
