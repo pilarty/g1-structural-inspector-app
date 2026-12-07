@@ -110,7 +110,7 @@ export default function Servicio({ activeTab, onTabChange, licencia, onPagado, m
       <div className="flex flex-col flex-1 overflow-hidden">
         <TopNav />
         <div className="flex-1 overflow-y-auto bg-[#F3F4F6]">
-          <div className="w-full max-w-[1100px] mx-auto px-6 xl:px-8 pt-7 pb-10">
+          <div className="w-full px-6 xl:px-8 pt-7 pb-10">
             <h1 className="text-[24px] font-semibold text-[#0F1A24] tracking-[-0.02em]">Servicio de alquiler</h1>
             <p className="mt-1 text-[14px] text-[#616161]">
               Alquilá el robot Unitree G1 junto con la aplicación Pro, por semana o por mes.
@@ -145,12 +145,6 @@ export default function Servicio({ activeTab, onTabChange, licencia, onPagado, m
               <div className="mt-6 text-[14px] text-[#616161]">Cargando…</div>
             ) : (
               <>
-                {precios.modo_prueba && (
-                  <div className="mt-5 rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-[13px] text-[#1E40AF]">
-                    Modo de prueba: los pagos no cobran dinero real.
-                  </div>
-                )}
-
                 <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                   {(['semanal', 'mensual'] as Modalidad[]).map(m => (
                     <button key={m} type="button" onClick={() => { setModalidad(m); setCantidad(1); }}
@@ -202,7 +196,7 @@ export default function Servicio({ activeTab, onTabChange, licencia, onPagado, m
                     </div>
                     <PrimaryButton variant="large" onClick={pagar} disabled={procesando || esperando !== null || !fechaValida || choca}
                       icon={<CreditCard className="w-4 h-4" />}>
-                      {procesando ? 'Preparando el pago…' : 'Pagar con Mercado Pago'}
+                      {procesando ? 'Preparando el pago…' : 'Pagar'}
                     </PrimaryButton>
                   </div>
                   {choca && (
@@ -250,10 +244,6 @@ export default function Servicio({ activeTab, onTabChange, licencia, onPagado, m
               </div>
             )}
 
-            <p className="mt-6 text-[12px] text-[#6B7280]">
-              Cuando termina el alquiler, devolvés el robot y seguís viendo tus inspecciones e informes sin costo.
-              Para crear inspecciones nuevas hace falta un alquiler vigente.
-            </p>
           </div>
         </div>
       </div>
@@ -262,7 +252,6 @@ export default function Servicio({ activeTab, onTabChange, licencia, onPagado, m
           <div className="w-full max-w-[420px] rounded-lg bg-white shadow-xl overflow-hidden">
             <div className="bg-[#009EE3] px-5 py-4 text-white">
               <div className="text-[18px] font-semibold">Mercado Pago</div>
-              <div className="text-[12px] opacity-90">Pago simulado: no se cobra dinero real</div>
             </div>
             <div className="px-5 py-5 text-[14px] text-[#374151]">
               <div className="text-[13px] text-[#616161]">Alquiler del robot Unitree G1 con la aplicación Pro</div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bot, FolderPlus, ScanLine, Radar, ClipboardCheck, FileDown, OctagonX, ShieldCheck } from 'lucide-react';
+import { OctagonX, ShieldCheck } from 'lucide-react';
 import ActivityBar, { NavTab } from './ActivityBar';
 import { TopNav, PrimaryButton } from './components';
 import { fechaCorta, type Licencia } from './alquiler';
@@ -10,43 +10,37 @@ interface GuiaProps {
   licencia: Licencia | null;
 }
 
-const PASOS: { Icon: React.ElementType; titulo: string; texto: string; ir?: { tab: NavTab; etiqueta: string } }[] = [
+const PASOS: { titulo: string; texto: string; ir?: { tab: NavTab; etiqueta: string } }[] = [
   {
-    Icon: Bot,
     titulo: 'Recibí el robot',
     texto: 'El robot llega configurado y ya asociado a tu cuenta. Encendelo, conectá la computadora a su puerto de red con un cable '
       + 'Ethernet y poné en la computadora la IP fija 192.168.123.51. En «Iniciar inspección», «Cómo conectar el robot» explica cada paso.',
     ir: { tab: 'inspeccion', etiqueta: 'Iniciar inspección' },
   },
   {
-    Icon: FolderPlus,
     titulo: 'Creá el proyecto y la edificación',
     texto: 'Con «Añadir proyecto» cargás los datos del cliente y del profesional a cargo. Dentro del proyecto, '
       + '«Nueva edificación» registra el edificio a inspeccionar, con sus plantas y sus documentos.',
     ir: { tab: 'nuevo-proyecto', etiqueta: 'Añadir proyecto' },
   },
   {
-    Icon: ScanLine,
     titulo: 'Iniciá la inspección',
     texto: 'En «Iniciar inspección» elegí la edificación, la planta y el robot. Al confirmar, el robot recorre la planta '
       + 'de forma autónoma mientras arma el mapa y fotografía paredes y columnas.',
     ir: { tab: 'inspeccion', etiqueta: 'Iniciar inspección' },
   },
   {
-    Icon: Radar,
     titulo: 'Seguí el recorrido en vivo',
     texto: 'Durante la inspección ves la cámara del robot, su posición sobre el plano y los daños que se van detectando. '
       + 'Cuando termina la planta, tocá «Detener inspección».',
   },
   {
-    Icon: ClipboardCheck,
     titulo: 'Revisá los hallazgos',
     texto: 'En «Inspecciones» abrí cada hallazgo, mirá su foto y su ubicación en el plano, y marcalo como '
       + 'confirmado o descartado. También podés indicar la intervención recomendada y su plazo.',
     ir: { tab: 'inspecciones', etiqueta: 'Ver inspecciones' },
   },
   {
-    Icon: FileDown,
     titulo: 'Exportá el informe',
     texto: 'Desde el detalle de la inspección, «Descargar informe» genera el PDF con el plano, los hallazgos confirmados '
       + 'y sus fotos. Los resultados quedan guardados aunque termine el alquiler.',
@@ -60,7 +54,7 @@ export default function Guia({ activeTab, onTabChange, licencia }: GuiaProps) {
       <div className="flex flex-col flex-1 overflow-hidden">
         <TopNav />
         <div className="flex-1 overflow-y-auto bg-[#F3F4F6]">
-          <div className="w-full max-w-[1100px] mx-auto px-6 xl:px-8 pt-7 pb-10">
+          <div className="w-full px-6 xl:px-8 pt-7 pb-10">
             <h1 className="text-[24px] font-semibold text-[#0F1A24] tracking-[-0.02em]">Guía de uso</h1>
             <p className="mt-1 text-[14px] text-[#616161]">
               Los pasos para inspeccionar una edificación con el robot Unitree G1, de principio a fin.
@@ -91,7 +85,6 @@ export default function Guia({ activeTab, onTabChange, licencia }: GuiaProps) {
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#14202B] text-[14px] font-semibold text-white">
                       {i + 1}
                     </span>
-                    <p.Icon className="w-5 h-5 text-[#377DC0]" />
                     <h2 className="text-[16px] font-semibold text-[#0F1A24]">{p.titulo}</h2>
                   </div>
                   <p className="mt-3 flex-1 text-[14px] leading-relaxed text-[#374151]">{p.texto}</p>
